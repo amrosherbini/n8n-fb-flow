@@ -1,0 +1,107 @@
+{
+  "name": "Facebook Ads → Google Sheets (Auto Daily Sync)",
+  "nodes": [
+    {
+      "parameters": {
+        "resource": "adAccount",
+        "operation": "getInsights",
+        "accountId": "1625593991487980",
+        "fields": [
+          "date_start",
+          "campaign_name",
+          "spend",
+          "actions",
+          "purchase_roas",
+          "cost_per_action_type"
+        ],
+        "timeRange": {
+          "since": "2024-06-13",
+          "until": "now"
+        },
+        "timeIncrement": "1",
+        "limit": 100
+      },
+      "id": "1",
+      "name": "Facebook Graph API",
+      "type": "n8n-nodes-base.facebookGraphApi",
+      "typeVersion": 1,
+      "position": [300, 300],
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "your_facebook_credential_id",
+          "name": "Facebook Graph Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "keepKeyMatches",
+        "values": {
+          "string": [
+            { "name": "Date", "value": "={{$json[\"date_start\"]}}" },
+            { "name": "Campaign Name", "value": "={{$json[\"campaign_name\"]}}" },
+            { "name": "Spend", "value": "={{$json[\"spend\"]}}" },
+            { "name": "Purchases", "value": "={{$json[\"actions\"][0].value}}" },
+            { "name": "Purchase Value", "value": "={{$json[\"purchase_roas\"][0].value}}" },
+            { "name": "CPR", "value": "={{$json[\"cost_per_action_type\"][0].value}}" },
+            { "name": "ROAS", "value": "={{$json[\"purchase_roas\"][0].value}}" }
+          ]
+        }
+      },
+      "id": "2",
+      "name": "Transform Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [600, 300]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "sheetId": "18vMKVOu7xmcKLAWiSframKJfr6NNaA-qRpfDmtM_pV8",
+        "range": "Sheet1!A:G",
+        "options": {
+          "valueInputMode": "USER_ENTERED"
+        }
+      },
+      "id": "3",
+      "name": "Send to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [900, 300],
+      "credentials": {
+        "googleApi": {
+          "id": "your_google_credential_id",
+          "name": "Google Sheets Account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Facebook Graph API": {
+      "main": [
+        [
+          {
+            "node": "Transform Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transform Data": {
+      "main": [
+        [
+          {
+            "node": "Send to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "versionId": "1",
+  "id": "flow_facebook_to_sheets"
+}
