@@ -1,51 +1,35 @@
 {
-  "name": "Facebook Ads → Google Sheets (Auto Daily Sync)",
+  "name": "Facebook Ads → Google Sheets",
   "nodes": [
     {
-      "id": "1",
-      "name": "Facebook Ads Insights",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 1,
-      "position": [300, 300],
       "parameters": {
-        "url": "https://graph.facebook.com/v21.0/1625593991487980/insights",
+        "url": "https://graph.facebook.com/v21.0/act_1625593991487980/insights",
         "method": "GET",
         "queryParametersUi": {
           "parameter": [
-            { "name": "fields", "value": "date_start,campaign_name,spend,actions,purchase_roas,cost_per_action_type" },
-            { "name": "time_range", "value": "{\"since\":\"2024-06-13\",\"until\":\"now\"}" },
-            { "name": "access_token", "value": "PASTE_YOUR_TOKEN_HERE" }
+            { "name": "fields", "value": "campaign_name,spend,actions,purchase_roas,date_start,date_stop" },
+            { "name": "level", "value": "campaign" },
+            { "name": "date_preset", "value": "last_7d" },
+            { "name": "access_token", "value": "PUT_YOUR_ACCESS_TOKEN_HERE" }
           ]
         }
-      }
+      },
+      "name": "Facebook Ads Insights",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [300, 300]
     },
     {
-      "id": "2",
-      "name": "Transform Data",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 2,
-      "position": [600, 300],
       "parameters": {
-        "keepOnlySet": true,
-        "values": {
-          "string": [
-            { "name": "Date", "value": "={{$json[\"date_start\"]}}" },
-            { "name": "Campaign Name", "value": "={{$json[\"campaign_name\"]}}" },
-            { "name": "Spend", "value": "={{$json[\"spend\"]}}" },
-            { "name": "Purchases", "value": "={{$json[\"actions\"] && $json[\"actions\"].find(a => a.action_type === 'purchase') ? $json[\"actions\"].find(a => a.action_type === 'purchase').value : 0}}" },
-            { "name": "Purchase Value", "value": "={{$json[\"purchase_roas\"] && $json[\"purchase_roas\"][0].value ? $json[\"purchase_roas\"][0].value : 0}}" },
-            { "name": "CPR", "value": "={{$json[\"cost_per_action_type\"] && $json[\"cost_per_action_type\"][0].value ? $json[\"cost_per_action_type\"][0].value : 0}}" },
-            { "name": "ROAS", "value": "={{$json[\"purchase_roas\"] && $json[\"purchase_roas\"][0].value ? $json[\"purchase_roas\"][0].value : 0}}" }
-          ]
-        }
-      }
+        "language": "JavaScript",
+        "jsCode": "// Extract purchase actions only\nreturn items.map(item => {\n  const data = item.json;\n  const actions = data.actions || [];\n  const purchase = actions.find(a => a.action_type === 'offsite_conversion.fb_pixel_purchase' || a.action_type === 'purchase');\n  return {\n    json: {\n      Date: data.date_stop,\n      Campaign: data.campaign_name,\n      Spend: parseFloat(data.spend || 0),\n      Purchases: purchase ? parseFloat(purchase.value || 0) : 0,\n      PurchaseValue: data.purchase_roas?.[0]?.value || 0,\n      CPR: purchase && purchase.value > 0 ? (parseFloat(data.spend) / parseFloat(purchase.value)).toFixed(2) : 0,\n      ROAS: data.purchase_roas?.[0]?.value || 0\n    }\n  };\n});"
+      },
+      "name": "Transform Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [600, 300]
     },
     {
-      "id": "3",
-      "name": "Send to Google Sheets",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
-      "position": [900, 300],
       "parameters": {
         "operation": "append",
         "sheetId": "18vMKVOu7xmcKLAWiSframKJfr6NNaA-qRpfDmtM_pV8",
@@ -54,42 +38,21 @@
           "valueInputMode": "USER_ENTERED"
         }
       },
+      "name": "Send to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
       "credentials": {
-        "googleApi": {
-          "id": "YOUR_GOOGLE_CREDENTIAL_ID",
-          "name": "Google Sheets Account"
-        }
-      }
+        "googleApi": "Your Google Connection Name"
+      },
+      "position": [900, 300]
     }
   ],
   "connections": {
     "Facebook Ads Insights": {
-      "main": [
-        [
-          {
-            "node": "Transform Data",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Transform Data", "type": "main", "index": 0 }]]
     },
     "Transform Data": {
-      "main": [
-        [
-          {
-            "node": "Send to Google Sheets",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Send to Google Sheets", "type": "main", "index": 0 }]]
     }
-  },
-  "active": false,
-  "settings": {
-    "executionOrder": "v1"
-  },
-  "id": "FacebookToSheets_Auto",
-  "versionId": "1"
+  }
 }
